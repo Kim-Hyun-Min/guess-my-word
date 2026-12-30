@@ -87,8 +87,12 @@ class PartyLink {
         this.publish();
         return;
       }
-      if (this.links.get(id) !== conn || packet.kind !== 'action' || Date.now() - last < 45) return;
-      last = Date.now();
+      if (this.links.get(id) !== conn || packet.kind !== 'action') return;
+      // Replies are bounded per question and can be sent close together.
+      if (packet.action?.type !== 'reply') {
+        if (Date.now() - last < 45) return;
+        last = Date.now();
+      }
       const message = this.room.apply(id, packet.action);
       if (message) conn.send({ kind: 'error', message });
       else this.publish();
