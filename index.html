@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f0e4">
+<meta name="description" content="내 제시어만 안 보이는 양세찬 게임. 링크로 친구를 초대해 함께 플레이하세요.">
+<title>이마에 뭐야? · 양세찬 게임</title>
+<link rel="stylesheet" href="style.css">
+<script src="peer.min.js" defer></script>
+<script src="room.js" defer></script>
+<script src="network.js" defer></script>
+<script src="game.js" defer></script>
+</head>
+<body>
+<main class="shell">
+<header class="mast">
+  <a class="brand" href="./">이마에 뭐야<span>?</span></a>
+  <span class="mast-label">양세찬 게임</span>
+</header>
+<div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+
+<section id="entry" class="entry">
+  <div class="intro">
+    <h1>내 제시어만<br>안 보여<span>!</span></h1>
+    <p>친구들에게 질문해서 내 이마에 적힌 제시어를 맞혀 보세요.</p>
+    <div class="demo" aria-hidden="true">
+      <div class="sample sample-friend"><span>친구</span><strong>붕어빵</strong></div>
+      <div class="sample sample-me"><span>나</span><strong>???</strong></div>
+    </div>
+  </div>
+  <form id="entry-form" class="sheet entry-form">
+    <h2 id="entry-heading">친구와 함께하기</h2>
+    <div class="entry-tabs" id="entry-tabs" aria-label="입장 방식">
+      <button type="button" id="make-tab" aria-pressed="true">방 만들기</button>
+      <button type="button" id="join-tab" aria-pressed="false">방 참가</button>
+    </div>
+    <label for="name">닉네임</label>
+    <input id="name" maxlength="14" autocomplete="nickname" required placeholder="방에서 사용할 이름">
+    <label id="code-label" for="code" hidden>초대 코드</label>
+    <input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="8자리 초대 코드" hidden>
+    <button class="primary" id="connect" type="submit">방 만들기 <span aria-hidden="true">→</span></button>
+    <p class="small" id="entry-help">2~8명 · 링크로 초대</p>
+  </form>
+</section>
+
+<section id="game" hidden>
+  <div class="room-bar sheet">
+    <div><span class="small">초대 코드</span><strong id="room-code"></strong></div>
+    <div class="invite-controls">
+      <button class="secondary" id="copy" type="button">초대 링크 복사</button>
+      <button class="text-btn" id="leave" type="button">나가기</button>
+    </div>
+    <input id="invite" aria-label="초대 링크" readonly hidden>
+  </div>
+
+  <div class="arena">
+    <section class="field">
+      <header class="field-head">
+        <div><p id="phase" class="eyebrow"></p><h1 id="room-title"></h1></div>
+        <p id="total" class="small"></p>
+      </header>
+      <div id="grid" class="players" aria-label="참가자와 제시어"></div>
+
+      <section id="setup" class="sheet actions" hidden>
+        <h2>제시어 배정 방식</h2>
+        <div id="host-settings">
+          <div class="mode-picks" id="mode-picks">
+            <button data-mode="custom" type="button" aria-pressed="true"><strong>친구가 정하기</strong><span>각자 자기 다음 사람의 제시어를 적어요.</span></button>
+            <button data-mode="random" type="button" aria-pressed="false"><strong>카테고리에서 랜덤</strong><span>선택한 카테고리에서 모두의 제시어를 뽑아요.</span></button>
+          </div>
+          <label id="category-label" for="category" hidden>카테고리</label>
+          <select id="category" hidden></select>
+          <button id="start" type="button" class="primary">게임 시작 <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="guest-settings" class="subtext" hidden></p>
+      </section>
+
+      <section id="writing" class="sheet actions" hidden>
+        <h2 id="writing-title"></h2>
+        <form id="word-form" class="input-row">
+          <input id="word" maxlength="24" autocomplete="off" required aria-label="친구의 제시어" placeholder="제시어를 입력하세요">
+          <button class="primary" type="submit">제출</button>
+        </form>
+        <p id="writing-note" class="subtext"></p>
+        <button id="cancel-writing" class="text-btn" type="button" hidden>대기실로 돌아가기</button>
+      </section>
+
+      <section id="turn-actions" class="sheet actions" hidden>
+        <h2 id="turn-title" aria-live="polite"></h2>
+        <p id="turn-note" class="subtext"></p>
+        <fieldset id="my-turn">
+          <form id="question-form" class="input-row">
+            <input id="question" maxlength="100" autocomplete="off" required aria-label="예 아니오로 답할 질문" placeholder="예. 저는 먹을 수 있나요?">
+            <button class="secondary" type="submit">질문</button>
+          </form>
+          <form id="guess-form" class="input-row">
+            <input id="guess" maxlength="30" autocomplete="off" required aria-label="내 제시어 추측" placeholder="내 제시어를 맞혀 보세요">
+            <button class="primary" type="submit">정답 제출</button>
+          </form>
+        </fieldset>
+        <div class="inline-actions">
+          <button id="pass" type="button" class="text-btn">다음 차례</button>
+          <button id="finish" type="button" class="text-btn" hidden>이번 판 끝내기</button>
+        </div>
+      </section>
+      <section id="results" class="sheet actions" hidden>
+        <h2>이번 판이 끝났어요</h2>
+        <p id="result-text" class="subtext"></p>
+        <button id="again" type="button" class="primary">같은 방에서 한 판 더</button>
+      </section>
+    </section>
+
+    <aside class="sheet chat" id="chat" hidden>
+      <header class="chat-head"><h2>질문과 답변</h2></header>
+      <div id="feed" class="feed" role="log" aria-label="질문과 답변 기록" aria-live="polite"></div>
+      <div id="replies" class="replies" hidden>
+        <p>최근 질문에 답하기</p>
+        <div id="reply-buttons"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+<footer>같은 방에 있는 친구끼리만 플레이해요.</footer>
+</main>
+<dialog id="confirm">
+<form method="dialog" class="confirm-body">
+  <h2 id="confirm-title"></h2>
+  <p class="subtext" id="confirm-text"></p>
+  <div class="inline-actions"><button value="cancel" class="secondary" autofocus>취소</button><button value="yes" class="primary">확인</button></div>
+</form>
+</dialog>
+</body>
+</html>
