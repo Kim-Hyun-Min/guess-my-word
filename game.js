@@ -11,7 +11,7 @@ let activeCode = '';
 let online = false;
 let mode = 'create';
 let feedStamp = '';
-let replyStamp = '';
+let replyTo = null;
 let lastStage = null;
 const urlCode = sanitizeCode(new URL(location.href).searchParams.get('room'));
 const roomLink = new PartyLink(render, linkStatus);
@@ -80,7 +80,8 @@ function leave(close = true) {
   online = false;
   lastStage = null;
   feedStamp = '';
-  replyStamp = '';
+  replyTo = null;
+  get('reply-input').value = '';
   get('entry').hidden = false;
   get('game').hidden = true;
   get('connect').disabled = false;
@@ -160,6 +161,16 @@ for (const type of ['word', 'question', 'guess']) {
   });
 }
 
+get('reply-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = get('reply-input');
+  const text = clean(input.value, input.maxLength);
+  if (!text) { announce('답변을 입력해 주세요.'); return; }
+  if (!online || replyTo === null) return;
+  action('reply', { id: replyTo, text });
+  input.value = '';
+});
+
 function render(next, code) {
   view = next;
   const { stage, round, players, you, host } = view;
@@ -209,7 +220,7 @@ function render(next, code) {
   get('turn-actions').hidden = stage !== 'play';
   const myTurn = view.turn === you;
   get('turn-title').textContent = myTurn ? '내 차례!' : view.turn ? player(view.turn).name + ' 님 차례' : '친구의 재접속을 기다리는 중';
-  get('turn-note').textContent = myTurn ? '예·아니오로 답할 질문을 하거나 정답을 제출하세요. 오답이면 다음 사람 차례예요.' : '다른 사람의 질문에는 아래에서 답변할 수 있어요.';
+  get('turn-note').textContent = myTurn ? '질문을 하거나 정답을 제출하세요. 오답이면 다음 사람 차례예요.' : '다른 사람의 질문에는 채팅으로 답할 수 있어요.';
   get('my-turn').hidden = !myTurn;
   get('pass').hidden = !myTurn && !isHost;
   get('finish').hidden = !isHost;
@@ -234,9 +245,13 @@ function renderFeed(player, stageChanged) {
       const label = { question: '질문', correct: '정답!', wrong: '오답' }[item.kind];
       if (label) article.append(by('strong', item.name), by('span', label));
       article.append(by('p', item.text));
-      if (item.replies && Object.keys(item.replies).length) {
-        const line = Object.entries(item.replies).map(([id, reply]) => (player(id)?.name ?? '친구') + ' ' + answers[reply]).join(' · ');
-        article.append(by('span', line));
+      const responses = item.responses ?? Object.entries(item.replies ?? {}).map(([id, reply]) => ({
+        name: player(id)?.name ?? '친구', text: answers[reply],
+      }));
+      for (const response of responses) {
+        const row = by('p', undefined, 'chat-response');
+        row.append(by('strong', response.name), document.createTextNode(response.text));
+        article.append(row);
       }
       return article;
     });
@@ -248,20 +263,10 @@ function renderFeed(player, stageChanged) {
   const latest = view.stage === 'play' && asker && view.you !== asker.id
     ? view.feed.find(item => item.id === view.activeQuestion) : null;
   get('replies').hidden = !latest;
-  const reply = latest?.replies[view.you];
-  const key = [latest?.id, reply, online].join(':');
-  if (key === replyStamp) return;
-  replyStamp = key;
-  const buttons = [];
-  if (latest) for (const [id, label] of Object.entries(answers)) {
-    const button = by('button', label, 'secondary');
-    button.type = 'button';
-    button.disabled = !online;
-    button.setAttribute('aria-pressed', reply === id);
-    button.addEventListener('click', () => action('reply', { id: latest.id, answer: id }));
-    buttons.push(button);
-  }
-  get('reply-buttons').replaceChildren(...buttons);
+  const question = latest?.id ?? null;
+  if (question !== replyTo) get('reply-input').value = '';
+  replyTo = question;
+  if (latest) get('reply-label').textContent = asker.name + ' 님의 질문에 답하기';
 }
 
 function controls() {
@@ -274,5 +279,5 @@ function controls() {
   get('my-turn').disabled = !online;
   get('pass').disabled = !online || !view.turn;
   get('finish').disabled = get('again').disabled = get('cancel-writing').disabled = !online || !isHost;
-  for (const button of get('reply-buttons').children) button.disabled = !online;
+  get('reply-input').disabled = get('send-reply').disabled = !online || replyTo === null;
 }

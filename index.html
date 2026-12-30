@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#f6f0e4">
 <meta name="description" content="내 제시어만 안 보이는 양세찬 게임. 링크로 친구를 초대해 함께 플레이하세요.">
 <title>이마에 뭐야? · 양세찬 게임</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script src="peer.min.js" defer></script>
-<script src="room.js" defer></script>
+<script src="room.js?v=2" defer></script>
 <script src="network.js" defer></script>
-<script src="game.js" defer></script>
+<script src="game.js?v=2" defer></script>
 </head>
 <body>
 <main class="shell">
@@ -91,7 +91,7 @@
         <p id="turn-note" class="subtext"></p>
         <fieldset id="my-turn">
           <form id="question-form" class="input-row">
-            <input id="question" maxlength="100" autocomplete="off" required aria-label="예 아니오로 답할 질문" placeholder="예. 저는 먹을 수 있나요?">
+            <input id="question" maxlength="100" autocomplete="off" required aria-label="질문" placeholder="예. 저는 먹을 수 있나요?">
             <button class="secondary" type="submit">질문</button>
           </form>
           <form id="guess-form" class="input-row">
@@ -115,8 +115,11 @@
       <header class="chat-head"><h2>질문과 답변</h2></header>
       <div id="feed" class="feed" role="log" aria-label="질문과 답변 기록" aria-live="polite"></div>
       <div id="replies" class="replies" hidden>
-        <p>최근 질문에 답하기</p>
-        <div id="reply-buttons"></div>
+        <label for="reply-input" id="reply-label">최근 질문에 답하기</label>
+        <form id="reply-form" class="input-row">
+          <input id="reply-input" maxlength="150" autocomplete="off" required placeholder="답변을 입력하세요">
+          <button id="send-reply" class="primary" type="submit">보내기</button>
+        </form>
       </div>
     </aside>
   </div>

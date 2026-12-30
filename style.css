@@ -77,9 +77,9 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:7px}
 .feed .correct strong{color:var(--green)}
 .feed .wrong strong{color:var(--red)}
 .replies{padding:10px 12px;border-top:1px solid var(--line)}
-.replies p{font-size:.8rem;color:var(--muted);margin-bottom:6px}
-#reply-buttons{display:flex;gap:5px;flex-wrap:wrap}
-#reply-buttons button[aria-pressed=true]{background:#dbede2;border-color:var(--green)}
+.replies > label{display:block;color:var(--muted);margin-bottom:6px}
+.feed .chat-response{border-left:2px solid #dfccb4;padding-left:8px;margin-top:5px}
+.feed .chat-response strong{color:var(--green)}
 dialog{border:1px solid var(--line);border-radius:8px;background:var(--paper);width:min(410px,calc(100% - 26px));padding:0;color:#282622}
 dialog::backdrop{background:#29241c91}
 .confirm-body{display:grid;gap:9px;padding:20px}

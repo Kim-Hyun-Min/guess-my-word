@@ -80,7 +80,10 @@ class Room {
 
   post(kind, text, who = null) {
     const item = { id: ++this.serial, kind, text, name: this.people.get(who)?.name ?? '' };
-    if (kind === 'question') item.replies = {};
+    if (kind === 'question') {
+      item.replies = {};
+      item.responses = [];
+    }
     this.feed.push(item);
     if (this.feed.length > 45) this.feed.shift();
     return item;
@@ -170,8 +173,13 @@ class Room {
     if (type === 'reply') {
       const item = this.feed.find(row => row.id === action.id && row.kind === 'question');
       const owner = this.order.find(key => this.people.get(key)?.name === item?.name);
-      if (!item || item.id !== this.activeQuestion || owner === id || owner !== this.turn || !Object.hasOwn(answers, action.answer)) return '다른 사람의 현재 질문에 답할 수 있어요.';
-      item.replies[id] = action.answer;
+      if (!item || item.id !== this.activeQuestion || owner === id || owner !== this.turn) return '다른 사람의 현재 질문에 답할 수 있어요.';
+      const legacy = Object.hasOwn(answers, action.answer) ? action.answer : null;
+      const text = clean(action.text ?? (legacy ? answers[legacy] : ''), 150);
+      if (!text) return '답변을 입력해 주세요.';
+      if (item.responses.length >= 24) return '이 질문의 답변이 가득 찼어요. 다음 질문을 기다려 주세요.';
+      if (legacy && action.text === undefined) item.replies[id] = legacy;
+      item.responses.push({ name: this.people.get(id).name, text });
       return '';
     }
     if (type === 'pass' && (isHost || id === this.turn) && this.turn) {
@@ -216,7 +224,7 @@ class Room {
         if (visible && (key !== id || this.stage === 'results' || this.solved.includes(id))) row.word = this.words.get(key);
         return row;
       }),
-      feed: this.feed.map(item => ({ ...item, ...(item.replies ? { replies: { ...item.replies } } : {}) })),
+      feed: this.feed.map(item => ({ ...item, ...(item.responses ? { replies: { ...item.replies }, responses: item.responses.map(response => ({ ...response })) } : {}) })),
     };
   }
 }
